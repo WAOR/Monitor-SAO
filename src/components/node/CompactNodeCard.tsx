@@ -205,6 +205,7 @@ function HealthBars({
   buckets: PingOverviewBucket[];
   kind: "latency" | "loss";
 }) {
+  const themeSettings = useThemeSettings();
   const bars = buckets.slice(-HEALTH_BAR_COUNT);
   const containerRef = useRef<HTMLDivElement>(null);
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -255,7 +256,12 @@ function HealthBars({
         </span>
       )}
       {bars.map((bucket, index) => {
-        const slot = healthBarSlotModel(bucket, kind);
+        const slot = healthBarSlotModel(bucket, kind, {
+          latencyThresholds: themeSettings.pingLatencyThresholds,
+          latencyColors: themeSettings.pingLatencyColors,
+          lossThresholds: themeSettings.pingLossThresholds,
+          lossColors: themeSettings.pingLossColors,
+        });
         const style = {
           "--compact-health-height": `${slot.heightFraction * 100}%`,
           "--compact-health-color": slot.color,

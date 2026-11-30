@@ -202,8 +202,8 @@ export function buildPingOverviewItems(
     const sorted = [...clientRecords].sort(
       (left, right) => toTimestamp(left.time) - toTimestamp(right.time),
     );
-    const latestRecord = sorted[sorted.length - 1];
     const samples: PingOverviewItem["samples"] = [];
+    let latestValidValue: number | null = null;
     let max = 1;
 
     for (let i = 0; i < sorted.length; i++) {
@@ -218,6 +218,9 @@ export function buildPingOverviewItems(
           loss: "loss" in record && typeof record.loss === "number" ? record.loss : undefined,
         });
       }
+      if (value >= 0) {
+        latestValidValue = value;
+      }
       if (value > max) {
         max = value;
       }
@@ -228,9 +231,7 @@ export function buildPingOverviewItems(
     result.set(client, {
       client,
       isAssigned: true,
-      lastValue:
-        serverStats?.latest ??
-        (latestRecord && latestRecord.value >= 0 ? latestRecord.value : null),
+      lastValue: serverStats?.latest ?? latestValidValue,
       metricIntervalMs,
       samples,
       max: serverStats?.max ?? max,
@@ -909,6 +910,10 @@ let pingRefreshInFlight = false;
 let pingRefreshTimer: number | null = null;
 let pingAbortController: AbortController | null = null;
 let activeConsumers = 0;
+let pingHiddenSince = 0;
+let pingLastCompletedAt = 0;
+let pingResumeListening = false;
+const PING_RESUME_STALE_MS = 15_000;
 // HMR dispose 后置真:阻止 in-flight 请求的 finally 恢复逻辑在旧模块实例上复活轮询。
 let pingPollingDisposed = false;
 const pingListeners = new Map<string, Set<Listener>>();
@@ -994,7 +999,68 @@ function schedulePingRefresh(intervalMs: number) {
   }, intervalMs);
 }
 
+function triggerPingOverviewResumeRefresh(force: boolean) {
+  if (pingPollingDisposed || activeConsumers <= 0 || scheduledVisibleUuids.length === 0) return;
+  const now = Date.now();
+  const awayMs = pingHiddenSince > 0 ? now - pingHiddenSince : 0;
+  pingHiddenSince = 0;
+  const staleMs =
+    pingLastCompletedAt > 0 ? now - pingLastCompletedAt : Number.POSITIVE_INFINITY;
+  const staleThreshold = Math.min(PING_RESUME_STALE_MS, pingOverviewState.intervalMs);
+  if (!force && awayMs < staleThreshold && staleMs < pingOverviewState.intervalMs) {
+    return;
+  }
+  if (pingRefreshTimer != null) {
+    window.clearTimeout(pingRefreshTimer);
+    pingRefreshTimer = null;
+  }
+  if (pingRefreshInFlight) {
+    // 移动端后台冻结期间挂死的请求立刻中止，让 finally 分支重新拉取最新窗口，避免右端方格缺失。
+    pingAbortController?.abort();
+    return;
+  }
+  void refreshPingOverview();
+}
+
+function handlePingOverviewVisibilityChange() {
+  if (typeof document === "undefined") return;
+  if (document.hidden) {
+    if (pingHiddenSince === 0) pingHiddenSince = Date.now();
+    return;
+  }
+  triggerPingOverviewResumeRefresh(false);
+}
+
+function handlePingOverviewPageShow(event: PageTransitionEvent) {
+  if (!event.persisted || (typeof document !== "undefined" && document.hidden)) return;
+  triggerPingOverviewResumeRefresh(true);
+}
+
+function attachPingResumeListeners() {
+  if (pingResumeListening) return;
+  pingResumeListening = true;
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", handlePingOverviewVisibilityChange);
+  }
+  if (typeof window !== "undefined") {
+    window.addEventListener("pageshow", handlePingOverviewPageShow);
+  }
+}
+
+function detachPingResumeListeners() {
+  if (!pingResumeListening) return;
+  pingResumeListening = false;
+  pingHiddenSince = 0;
+  if (typeof document !== "undefined") {
+    document.removeEventListener("visibilitychange", handlePingOverviewVisibilityChange);
+  }
+  if (typeof window !== "undefined") {
+    window.removeEventListener("pageshow", handlePingOverviewPageShow);
+  }
+}
+
 function stopPingPolling() {
+  detachPingResumeListeners();
   if (pingRefreshTimer != null) {
     window.clearTimeout(pingRefreshTimer);
     pingRefreshTimer = null;
@@ -1205,6 +1271,9 @@ async function refreshPingOverview() {
           isRefreshing: false,
         },
       );
+      if (nextStatus === "ready") {
+        pingLastCompletedAt = Date.now();
+      }
       persistPingOverviewCache(next);
       schedulePingRefresh(
         next.successfulTaskIds.length > 0
@@ -1370,6 +1439,7 @@ export function useHomepagePingOverview(viewMode: NodeViewMode) {
       prewarmPingOverviewDependencies();
     }
     activeConsumers += 1;
+    attachPingResumeListeners();
     ensurePingOverviewStarted(
       effectiveUuids,
       requestedBindings,
@@ -1520,13 +1590,14 @@ export function buildPingBuckets(
     const startAt = windowStart + index * bucketMs;
     const endAt = startAt + bucketMs;
     const total = totals[index];
-    const lost = Math.round(losts[index]);
+    const lostExact = losts[index];
+    const lost = Math.round(lostExact);
     const positiveCount = positiveCounts[index];
 
     return {
       index,
       value: positiveCount > 0 ? positiveSums[index] / positiveCount : null,
-      loss: total > 0 ? (lost / total) * 100 : null,
+      loss: total > 0 ? (lostExact / total) * 100 : null,
       total,
       lost,
       startAt,

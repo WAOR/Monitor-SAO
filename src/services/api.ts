@@ -610,6 +610,34 @@ export async function getLoadRecords(
 }
 
 /**
+ * 归一化 Monitor Hub 返回的单条 Ping 探测点：
+ * - `latency == null`、负值或 `loss >= 100` 一律视为探测超时（value = -1），
+ *   严禁兜底成 0 ms，否则详情页曲线会被拉到 0 ms 贴底横线。
+ */
+export function resolveMonitorPingValue(
+  latency: number | null | undefined,
+  loss: number | null | undefined,
+): number {
+  if (typeof loss === "number" && Number.isFinite(loss) && loss >= 100) {
+    return -1;
+  }
+  if (typeof latency !== "number" || !Number.isFinite(latency) || latency < 0) {
+    return -1;
+  }
+  return latency;
+}
+
+function resolveMonitorPingLoss(
+  latency: number | null | undefined,
+  loss: number | null | undefined,
+): number {
+  if (typeof loss === "number" && Number.isFinite(loss)) {
+    return Math.min(100, Math.max(0, loss));
+  }
+  return resolveMonitorPingValue(latency, loss) < 0 ? 100 : 0;
+}
+
+/**
  * 获取节点历史 Ping 记录与探测任务
  * GET /api/nodes/{id}/metrics?hours={hours}&points=300&series=ping
  */
@@ -626,9 +654,9 @@ export async function getPingRecords(
     const records: PingRecord[] = (data.ping ?? []).map((p) => ({
       task_id: p.task_id,
       time: p.ts * 1000,
-      value: p.latency ?? 0,
+      value: resolveMonitorPingValue(p.latency, p.loss),
       client: uuid,
-      loss: p.loss != null ? p.loss : p.latency === null ? 100 : 0,
+      loss: resolveMonitorPingLoss(p.latency, p.loss),
     }));
 
     const intervalSeconds =
@@ -748,11 +776,19 @@ export async function getPingOverview(
   const allRecords: PingRecord[] = [];
   const taskMap = new Map<number, PingTask>();
   const statsList: PingTaskStats[] = [];
+  let detectedStep: number | undefined;
 
   await Promise.all(
     nodeUuids.map(async (uuid) => {
       try {
         const data = await fetchNodePingMetricsShared(uuid, queryHours, options);
+        const step =
+          typeof data.step === "number" && Number.isFinite(data.step) && data.step > 0
+            ? data.step
+            : undefined;
+        if (step != null) {
+          detectedStep = detectedStep == null ? step : Math.max(detectedStep, step);
+        }
         if (data.probes) {
           for (const [idStr, name] of Object.entries(data.probes)) {
             const id = Number(idStr);
@@ -760,7 +796,7 @@ export async function getPingOverview(
               taskMap.set(id, {
                 id,
                 name: name || `线路 #${id}`,
-                interval: 60,
+                interval: step ?? 60,
                 loss: data.loss?.[idStr] ?? 0,
                 clients: [uuid],
                 type: "icmp",
@@ -780,9 +816,9 @@ export async function getPingOverview(
           allRecords.push({
             task_id: p.task_id,
             time: p.ts * 1000,
-            value: p.latency ?? 0,
+            value: resolveMonitorPingValue(p.latency, p.loss),
             client: uuid,
-            loss: p.loss != null ? p.loss : p.latency === null ? 100 : 0,
+            loss: resolveMonitorPingLoss(p.latency, p.loss),
           });
         }
       } catch {
@@ -796,7 +832,7 @@ export async function getPingOverview(
     records: allRecords,
     tasks: Array.from(taskMap.values()),
     stats: statsList,
-    intervalSeconds: 60,
+    intervalSeconds: detectedStep ?? 60,
   };
 }
 

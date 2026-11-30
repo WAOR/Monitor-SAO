@@ -320,6 +320,45 @@ describe("Monitor API Service", () => {
       expect(res.tasks[0].name).toBe("Tokyo Probe");
       expect(res.tasks[0].interval).toBe(300);
     });
+
+    it("maps null latency or 100% loss to timeout (-1) instead of 0ms and propagates step in overview", async () => {
+      global.fetch = vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          step: 300,
+          ping: [
+            { task_id: 1, ts: 1700000000, latency: 178, loss: 0 },
+            { task_id: 1, ts: 1700000300, latency: null, loss: 100 },
+            { task_id: 1, ts: 1700000600, latency: null },
+            { task_id: 1, ts: 1700000900, latency: 0, loss: 100 },
+            { task_id: 1, ts: 1700001200, latency: 0, loss: 0 },
+          ],
+          probes: { "1": "西南移动" },
+          loss: { "1": 60 },
+        }),
+      });
+
+      const detail = await getPingRecords("1", 1);
+      expect(detail.records.map((r) => [r.value, r.loss])).toEqual([
+        [178, 0],
+        [-1, 100],
+        [-1, 100],
+        [-1, 100],
+        [0, 0],
+      ]);
+
+      const overview = await getPingOverview(1, undefined, { entityIds: ["1"] });
+      expect(overview.intervalSeconds).toBe(300);
+      expect(overview.tasks[0]?.interval).toBe(300);
+      expect(overview.records.map((r) => [r.value, r.loss])).toEqual([
+        [178, 0],
+        [-1, 100],
+        [-1, 100],
+        [-1, 100],
+        [0, 0],
+      ]);
+    });
   });
 
   describe("getAdminPingTasks", () => {
