@@ -140,6 +140,19 @@ describe("calculateCostSummary", () => {
     );
     expect(summary.totalCny).toBeCloseTo(70, 5);
   });
+
+  it("preserves server expires_in on detail items for billing_timezone alignment", () => {
+    const summary = calculateCostSummary(
+      [
+        node({ uuid: "n1", price: 10, expired_at: inDays(10), expires_in: 0 }),
+        node({ uuid: "n2", price: 0, expired_at: inDays(5), expires_in: -1 }),
+      ],
+      [],
+      RATES,
+    );
+    expect(summary.details[0]?.expiresIn).toBe(0);
+    expect(summary.details[1]?.expiresIn).toBe(-1);
+  });
 });
 
 describe("calculateCostSummary — acquisition premiums", () => {

@@ -64,7 +64,7 @@ const MOBILE_SORT_OPTIONS: Array<{ field: AssetsSortField; label: string }> = [
 
 const ASSETS_MOBILE_QUERY = "(max-width: 720px)";
 
-function sortValue(detail: AssetDetail, field: AssetsSortField): number {
+function sortValue(detail: AssetDetail, field: AssetsSortField, now: number): number {
   switch (field) {
     case "price":
       return detail.priceCny;
@@ -75,7 +75,7 @@ function sortValue(detail: AssetDetail, field: AssetsSortField): number {
     case "premiumMonthly":
       return detail.premiumMonthlyCny;
     case "expiry": {
-      const days = getExpireDaysRemaining(detail.expiredAt);
+      const days = getExpireDaysRemaining(detail.expiredAt, now, detail.expiresIn);
       return days == null ? Number.POSITIVE_INFINITY : days;
     }
     default:
@@ -83,8 +83,12 @@ function sortValue(detail: AssetDetail, field: AssetsSortField): number {
   }
 }
 
-function formatCostExpiry(expiredAt: string) {
-  const days = getExpireDaysRemaining(expiredAt);
+function formatCostExpiry(
+  expiredAt: string,
+  now: number,
+  expiresIn?: number | null,
+) {
+  const days = getExpireDaysRemaining(expiredAt, now, expiresIn);
   if (days == null) return "到期未知";
   if (days > LONG_TERM_EXPIRE_DAYS) return "长期";
   if (days < 0) return "已过期";
@@ -166,7 +170,7 @@ export function Assets() {
     // 排序键先算好,避免比较器里 O(n log n) 次重复解析到期日。
     const rows = (summary?.details ?? []).map((detail) => ({
       detail,
-      key: sortValue(detail, sortField),
+      key: sortValue(detail, sortField, now),
     }));
     rows.sort((a, b) => {
       if (a.detail.counted !== b.detail.counted) return a.detail.counted ? -1 : 1;
@@ -175,7 +179,7 @@ export function Assets() {
       );
     });
     return rows.map(({ detail }) => detail);
-  }, [sortDirection, sortField, summary]);
+  }, [now, sortDirection, sortField, summary]);
   const exchangeRateRows = useMemo(() => {
     if (!rateQuery.data?.rates.CNY) return [];
     const rates = rateQuery.data.rates;
@@ -447,11 +451,11 @@ export function Assets() {
                               data-tone={renewalTone}
                               title={renewalLabel}
                             >
-                              <span>{formatCostExpiry(detail.expiredAt)}</span>
+                              <span>{formatCostExpiry(detail.expiredAt, now, detail.expiresIn)}</span>
                               <small>{renewalLabel}</small>
                             </span>
                           ) : (
-                            formatCostExpiry(detail.expiredAt)
+                            formatCostExpiry(detail.expiredAt, now, detail.expiresIn)
                           )}
                         </td>
                         </tr>
@@ -518,7 +522,7 @@ export function Assets() {
                           className="cost-summary-expire-label"
                           data-tone={renewalTone}
                         >
-                          {formatCostExpiry(detail.expiredAt)}
+                          {formatCostExpiry(detail.expiredAt, now, detail.expiresIn)}
                           {renewalLabel && <small>{renewalLabel}</small>}
                         </span>
                       </div>

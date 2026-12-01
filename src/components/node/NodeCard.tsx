@@ -411,7 +411,7 @@ function NodeTrafficSection({
         direction="上行"
         totalLabel="出站"
         rate={upRate}
-        total={formatBytes(node.trafficUp)}
+        total={formatBytes(node.trafficUp, node.traffic_base)}
         samples={trafficTrend.up}
         live={isOnline}
         active={node.netUp > 0}
@@ -423,7 +423,7 @@ function NodeTrafficSection({
         direction="下行"
         totalLabel="入站"
         rate={downRate}
-        total={formatBytes(node.trafficDown)}
+        total={formatBytes(node.trafficDown, node.traffic_base)}
         samples={trafficTrend.down}
         live={isOnline}
         active={node.netDown > 0}

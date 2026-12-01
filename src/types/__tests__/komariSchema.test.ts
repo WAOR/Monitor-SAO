@@ -179,5 +179,22 @@ describe("Komari schemas", () => {
       expect(info.ipv6).toBe("");
     });
   });
+
+  it("maps traffic_base from MonitorNode (Monitor v1.6.0+) and defaults safely to 1024", () => {
+    const [decimalNode, binaryNode, legacyNode, invalidNode] = safeMonitorNodes([
+      { id: 21, name: "Decimal", traffic_base: 1000, sort: 1 },
+      { id: 22, name: "Binary", traffic_base: 1024, sort: 2 },
+      { id: 23, name: "Legacy", sort: 3 },
+      { id: 24, name: "Invalid", traffic_base: 999, sort: 4 },
+    ]);
+
+    expect(convertMonitorNodeToInfo(decimalNode).traffic_base).toBe(1000);
+    expect(convertMonitorNodeToInfo(binaryNode).traffic_base).toBe(1024);
+    expect(convertMonitorNodeToInfo(legacyNode).traffic_base).toBe(1024);
+    expect(convertMonitorNodeToInfo(invalidNode).traffic_base).toBe(1024);
+
+    const parsedSchema = NodeInfoSchema.parse({ uuid: "n-1", traffic_base: 1000 });
+    expect(parsedSchema.traffic_base).toBe(1000);
+  });
 });
 

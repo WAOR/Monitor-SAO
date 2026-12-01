@@ -1,4 +1,5 @@
 import type { NodeInfo, NodeMetrics } from "@/types/komari";
+import { normalizeTrafficBase } from "@/utils/format";
 
 export interface MonitorMetrics {
   uptime: number;
@@ -49,6 +50,7 @@ export interface MonitorNode {
   expired_at?: string | null;
   traffic_limit?: number;
   traffic_mode?: string;
+  traffic_base?: number;
   traffic_reset_day?: number;
   total_rx?: number;
   total_tx?: number;
@@ -370,6 +372,7 @@ export function convertMonitorNodeToInfo(node: MonitorNode): NodeInfo {
     last_seen_ago: node.last_seen_ago !== undefined ? node.last_seen_ago : undefined,
     traffic_limit: node.traffic_limit ?? 0,
     traffic_limit_type: node.traffic_mode || "",
+    traffic_base: normalizeTrafficBase(node.traffic_base),
     ipv4,
     ipv6,
     created_at: "",

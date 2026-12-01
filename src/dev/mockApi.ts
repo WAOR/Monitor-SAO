@@ -9,6 +9,8 @@ import {
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 const TIB = 1024 * GIB;
+const GB_DECIMAL = 1_000_000_000;
+const TB_DECIMAL = 1_000 * GB_DECIMAL;
 
 function dateAfter(days: number) {
   return new Date(Date.now() + days * 86_400_000).toISOString();
@@ -70,8 +72,9 @@ const BASE_NODES: NodeInfo[] = [
     expired_at: dateAfter(64),
     tags: "CN2-GIA<Rose>; 三网直连<Cyan>; 优质带宽<Amber>",
     public_remark: "亚太网关",
-    traffic_limit: 4 * TIB,
+    traffic_limit: 4 * TB_DECIMAL,
     traffic_limit_type: "sum",
+    traffic_base: 1000,
     ipv4: "203.0.113.20",
     ipv6: "2001:db8::20",
     created_at: dateAfter(-240),
@@ -313,8 +316,9 @@ function getNodeStatusProfile(index: number, node: NodeInfo) {
     downRate = Math.round(clamp(wave(index + 1, 22_000, 60_000, 90_000), 8_000, 160_000));
   }
 
-  const totalUp = (800 + index * 120) * GIB;
-  const totalDown = (1200 + index * 180) * GIB;
+  const trafficUnitGb = node.traffic_base === 1000 ? GB_DECIMAL : GIB;
+  const totalUp = (800 + index * 120) * trafficUnitGb;
+  const totalDown = (1200 + index * 180) * trafficUnitGb;
 
   return [cpu, load, swapPct, diskPct, basePing, upRate, downRate, totalUp, totalDown, true] as const;
 }

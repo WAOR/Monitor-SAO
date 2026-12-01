@@ -15,7 +15,7 @@ import {
   useNodeTodayTraffic,
   type NodeTodayTrafficView,
 } from "@/hooks/useTodayTrafficStats";
-import { useNodeMetrics } from "@/hooks/useNode";
+import { useNodeMeta, useNodeMetrics } from "@/hooks/useNode";
 import { getRawNode } from "@/services/wsStore";
 import { useFineHover } from "@/hooks/useMediaQuery";
 import { formatBytes, formatByteRateLabel, formatClockTime, formatClockTimeDetailed } from "@/utils/format";
@@ -277,8 +277,10 @@ function TodayTrafficPopoverBody({ traffic, uuid }: { traffic: NodeTodayTrafficV
     dataUpdatedAt,
     refetch,
   } = traffic;
+  const meta = useNodeMeta(uuid);
   const liveMetrics = useNodeMetrics(uuid);
   const rawNode = getRawNode(uuid);
+  const trafficBase = rawNode?.traffic_base ?? meta?.traffic_base;
 
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const isSpinning = isFetching || isManualRefreshing;
@@ -369,12 +371,12 @@ function TodayTrafficPopoverBody({ traffic, uuid }: { traffic: NodeTodayTrafficV
         <PopoverRow
           icon={<span className="node-traffic-icon is-up"><ArrowUp size={12} strokeWidth={2.4} /></span>}
           label="上行流量"
-          value={formatBytes(displayTrafficUp)}
+          value={formatBytes(displayTrafficUp, trafficBase)}
         />
         <PopoverRow
           icon={<span className="node-traffic-icon is-down"><ArrowDown size={12} strokeWidth={2.4} /></span>}
           label="下行流量"
-          value={formatBytes(displayTrafficDown)}
+          value={formatBytes(displayTrafficDown, trafficBase)}
         />
       </div>
       <div className="node-traffic-popover-head is-peak">

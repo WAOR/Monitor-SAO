@@ -71,12 +71,17 @@ export function formatCompactNumber(
   return b >= 100 ? `${Math.round(b)}B` : `${trimFixed(b, 1)}B`;
 }
 
-export function formatBytes(n: number | undefined | null): string {
+export function normalizeTrafficBase(base?: number | null): 1000 | 1024 {
+  return base === 1000 ? 1000 : 1024;
+}
+
+export function formatBytes(n: number | undefined | null, base: number = 1024): string {
   if (!n || n < 0 || !Number.isFinite(n)) return "0 B";
+  const step = normalizeTrafficBase(base);
   let idx = 0;
   let v = n;
-  while (v >= 1024 && idx < UNITS.length - 1) {
-    v /= 1024;
+  while (v >= step && idx < UNITS.length - 1) {
+    v /= step;
     idx += 1;
   }
   if (idx === 0) return `${Math.round(v)} ${UNITS[idx]}`;

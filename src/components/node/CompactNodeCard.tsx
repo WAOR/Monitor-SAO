@@ -516,7 +516,7 @@ function CompactNodeInfoStrip({
                 aria-label="上行"
               />
             )}
-            value={formatBytes(node.trafficUp)}
+            value={formatBytes(node.trafficUp, node.traffic_base)}
           />
           <CompactInfoRow
             icon={(
@@ -526,7 +526,7 @@ function CompactNodeInfoStrip({
                 aria-label="下行"
               />
             )}
-            value={formatBytes(node.trafficDown)}
+            value={formatBytes(node.trafficDown, node.traffic_base)}
           />
         </CompactInfoTile>
       )}

@@ -229,17 +229,21 @@ export function useNodeCardModel(
       metrics.trafficDown,
       meta.traffic_limit,
     );
-    const trafficUsedLabel = formatBytes(trafficUsage.used);
+    const trafficUsedLabel = formatBytes(trafficUsage.used, meta.traffic_base);
     // 不限量时渲染成 ∞，让剩余值和"已用/上限"那行与限量情况保持一致
     //（"剩余 ∞" + "2.73 GB / ∞"）。
-    const trafficLimitLabel = trafficUsage.unlimited ? "∞" : formatBytes(trafficUsage.limit);
+    const trafficLimitLabel = trafficUsage.unlimited
+      ? "∞"
+      : formatBytes(trafficUsage.limit, meta.traffic_base);
     const trafficColor = trafficUsage.unlimited
       ? "var(--status-success)"
       : trafficUsageColor(trafficUsage.fraction);
     const traffic: TrafficDisplay = {
       fraction: trafficUsage.fraction,
       color: trafficColor,
-      remainingLabel: trafficUsage.unlimited ? "∞" : formatBytes(trafficUsage.remaining),
+      remainingLabel: trafficUsage.unlimited
+        ? "∞"
+        : formatBytes(trafficUsage.remaining, meta.traffic_base),
       detail: `${trafficUsedLabel} / ${trafficLimitLabel}`,
       typeLabel: trafficTypeLabel(meta.traffic_limit_type),
     };

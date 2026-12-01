@@ -63,6 +63,15 @@ export const NodeInfoSchema = z
     last_seen_ago: z.number().nullable().optional(),
     traffic_limit: looseNumber.default(0),
     traffic_limit_type: looseString.default(""),
+    traffic_base: z
+      .union([z.number(), z.string()])
+      .optional()
+      .transform((v) => {
+        if (v === undefined) return undefined;
+        const parsed = typeof v === "number" ? v : Number.parseInt(v, 10);
+        return parsed === 1000 ? (1000 as const) : (1024 as const);
+      })
+      .catch(undefined),
     ipv4: looseString.default(""),
     ipv6: looseString.default(""),
     created_at: looseString.default(""),

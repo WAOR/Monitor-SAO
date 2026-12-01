@@ -285,8 +285,8 @@ export function Traffic() {
                         <td data-numeric data-strong>
                           {stat.hasSamples ? (
                             <span className="traffic-volume-value">
-                              <strong>{formatBytes(total)}</strong>
-                              <small>↑ {formatBytes(stat.trafficUp)} · ↓ {formatBytes(stat.trafficDown)}</small>
+                              <strong>{formatBytes(total, node.traffic_base)}</strong>
+                              <small>↑ {formatBytes(stat.trafficUp, node.traffic_base)} · ↓ {formatBytes(stat.trafficDown, node.traffic_base)}</small>
                             </span>
                           ) : (
                             <span className="traffic-no-data">无数据</span>
@@ -335,7 +335,7 @@ export function Traffic() {
                       <span>{node.name}</span>
                     </Link>
                     <div className="traffic-node-card-actions">
-                      <strong>{stat.hasSamples ? formatBytes(total) : "无数据"}</strong>
+                      <strong>{stat.hasSamples ? formatBytes(total, node.traffic_base) : "无数据"}</strong>
                       <TrafficDetailToggle
                         expanded={expanded}
                         controlsId={detailId}
@@ -346,8 +346,8 @@ export function Traffic() {
                   {stat.hasSamples && (
                     <>
                       <div className="traffic-node-card-directions">
-                        <span>↑ {formatBytes(stat.trafficUp)}</span>
-                        <span>↓ {formatBytes(stat.trafficDown)}</span>
+                        <span>↑ {formatBytes(stat.trafficUp, node.traffic_base)}</span>
+                        <span>↓ {formatBytes(stat.trafficDown, node.traffic_base)}</span>
                       </div>
                       <dl className="traffic-node-card-peaks">
                         <div>

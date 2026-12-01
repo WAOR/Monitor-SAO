@@ -11,6 +11,7 @@ import {
   formatTrafficRateLabel,
   formatUptimeDays,
   getExpireDaysRemaining,
+  normalizeTrafficBase,
   parseTags,
   resolveExpireTimestamp,
   trimFixed,
@@ -42,6 +43,23 @@ describe("formatBytes", () => {
     expect(formatBytes(MB)).toBe("1.00 MB");
     expect(formatBytes(100 * MB)).toBe("100 MB");
     expect(formatBytes(2.5 * GB)).toBe("2.50 GB");
+  });
+
+  it("supports decimal (1000) traffic_base and falls back safely to 1024", () => {
+    expect(normalizeTrafficBase(1000)).toBe(1000);
+    expect(normalizeTrafficBase(1024)).toBe(1024);
+    expect(normalizeTrafficBase(undefined)).toBe(1024);
+    expect(normalizeTrafficBase(1023)).toBe(1024);
+
+    expect(formatBytes(999, 1000)).toBe("999 B");
+    expect(formatBytes(1_000, 1000)).toBe("1.00 KB");
+    expect(formatBytes(1_000_000_000, 1000)).toBe("1.00 GB");
+    expect(formatBytes(1_000_000_000, 1024)).toBe("954 MB");
+    expect(formatBytes(500_000_000_000, 1000)).toBe("500 GB");
+    expect(formatBytes(1_000_000_000_000, 1000)).toBe("1.00 TB");
+    expect(formatBytes(1_000_000_000_000, 1024)).toBe("931 GB");
+    // 无效 base 回退到 1024
+    expect(formatBytes(GB, 0)).toBe("1.00 GB");
   });
 });
 

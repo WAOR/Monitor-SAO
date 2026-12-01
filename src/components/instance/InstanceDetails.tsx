@@ -135,6 +135,7 @@ export function InstanceDetails({
                     todayStat,
                     trafficQuery.isPending,
                     trafficQuery.isError,
+                    meta.traffic_base,
                   )}
                 </span>
                 <button
@@ -158,7 +159,7 @@ export function InstanceDetails({
           <div className="instance-info-item is-stack">
             <span className="instance-info-label">总流量</span>
             <div className="instance-info-traffic">
-              <span className="instance-info-value">{`↑ ${formatBytes(metrics.trafficUp)} · ↓ ${formatBytes(metrics.trafficDown)}`}</span>
+              <span className="instance-info-value">{`↑ ${formatBytes(metrics.trafficUp, meta.traffic_base)} · ↓ ${formatBytes(metrics.trafficDown, meta.traffic_base)}`}</span>
               <div
                 className={`instance-progress-track${trafficUsage.unlimited ? " is-unlimited" : ""}`}
                 aria-hidden
@@ -172,8 +173,8 @@ export function InstanceDetails({
               </div>
               <span className="instance-info-note">
                 {trafficUsage.unlimited
-                  ? `${formatBytes(trafficUsage.used)} / ∞`
-                  : `${formatBytes(trafficUsage.used)} / ${formatBytes(trafficUsage.limit)}`}
+                  ? `${formatBytes(trafficUsage.used, meta.traffic_base)} / ∞`
+                  : `${formatBytes(trafficUsage.used, meta.traffic_base)} / ${formatBytes(trafficUsage.limit, meta.traffic_base)}`}
               </span>
             </div>
           </div>

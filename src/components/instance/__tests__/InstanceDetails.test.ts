@@ -45,4 +45,18 @@ describe("InstanceDetails today traffic status", () => {
       "↑ 0 B/s · ↓ 0 B/s",
     );
   });
+
+  it("formats today traffic using the node traffic_base (1000 vs 1024)", () => {
+    const decimalStat: TodayTrafficStat = {
+      ...stat,
+      trafficUp: 1_000_000_000,
+      trafficDown: 2_000_000_000,
+    };
+    expect(formatTodayTrafficValue(decimalStat, false, false, 1000)).toBe(
+      "↑ 1.00 GB · ↓ 2.00 GB",
+    );
+    expect(formatTodayTrafficValue(decimalStat, false, false, 1024)).toBe(
+      "↑ 954 MB · ↓ 1.86 GB",
+    );
+  });
 });

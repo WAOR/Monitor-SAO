@@ -5,15 +5,16 @@ export function formatTodayTrafficValue(
   stat: TodayTrafficStat | undefined,
   pending: boolean,
   isError: boolean,
+  trafficBase?: number,
 ): string {
   if (isError && !stat) return "今日流量加载失败";
   if (pending && !stat) return "—";
   if (isError) {
     if (!stat || !stat.hasSamples) return "今日暂无采样（更新失败）";
-    return `↑ ${formatBytes(stat.trafficUp)} · ↓ ${formatBytes(stat.trafficDown)}（更新失败）`;
+    return `↑ ${formatBytes(stat.trafficUp, trafficBase)} · ↓ ${formatBytes(stat.trafficDown, trafficBase)}（更新失败）`;
   }
   if (!stat || !stat.hasSamples) return "今日暂无采样";
-  return `↑ ${formatBytes(stat.trafficUp)} · ↓ ${formatBytes(stat.trafficDown)}`;
+  return `↑ ${formatBytes(stat.trafficUp, trafficBase)} · ↓ ${formatBytes(stat.trafficDown, trafficBase)}`;
 }
 
 export function formatTodayPeakValue(

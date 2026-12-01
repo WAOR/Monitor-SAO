@@ -366,8 +366,8 @@ const NodeRow = memo(function NodeRow({ uuid }: { uuid: string }) {
         title={`剩余 ${traffic.remainingLabel} · ${traffic.detail}`}
       >
         <div className="node-list-traffic-rows">
-          <StackLine icon={<ArrowUp size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficUp)} />
-          <StackLine icon={<ArrowDown size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficDown)} />
+          <StackLine icon={<ArrowUp size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficUp, node.traffic_base)} />
+          <StackLine icon={<ArrowDown size={11} strokeWidth={2.1} />} value={formatBytes(node.trafficDown, node.traffic_base)} />
         </div>
         <span className="node-list-traffic-quota" style={{ color: traffic.color }}>
           {usedPct}
