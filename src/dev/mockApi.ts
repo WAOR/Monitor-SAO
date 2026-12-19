@@ -696,8 +696,12 @@ export function installDevMockApi() {
     ...(urlAppearance === "light" || urlAppearance === "dark" || urlAppearance === "system"
       ? { defaultAppearance: urlAppearance }
       : {}),
-    clusterOverviewMode: "nodes",
+    clusterOverviewMode: "worldmap-dotted",
     enableClusterFlip: true,
+    clusterFlipBackMode: "nodes",
+    worldMapStyle: "dotted",
+    enableWorldMapTint: false,
+    worldMapTintedModes: [],
     showHomeOverview: true,
     overviewCardVisualMode: "visual",
     overviewMicroVisualMode: "dynamic",

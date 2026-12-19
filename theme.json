@@ -2,7 +2,7 @@
   "name": "SAO",
   "short": "sao",
   "description": "服务于探针数据呈现本身的高自由度模块化主题，更多主题卡片可安装后在设置页面自由组合搭配。",
-  "version": "2.5.2",
+  "version": "2.6.0",
   "author": "WAOR",
   "url": "https://github.com/WAOR/Monitor-SAO",
   "config": [
@@ -189,8 +189,8 @@
     {
       "key": "clusterOverviewMode",
       "type": "select",
-      "label": "大盘形态",
-      "help": "选择双轨实时波形曲线或整屏机架方格",
+      "label": "大盘正面形态",
+      "help": "选择首页集群大盘默认展示的正面形态",
       "default": "nodes",
       "options": [
         {
@@ -200,6 +200,14 @@
         {
           "value": "nodes",
           "label": "SAO 方格矩阵"
+        },
+        {
+          "value": "worldmap-dotted",
+          "label": "点状全球地图"
+        },
+        {
+          "value": "worldmap-outline",
+          "label": "轮廓全球地图"
         }
       ]
     },
@@ -207,8 +215,33 @@
       "key": "enableClusterFlip",
       "type": "boolean",
       "label": "3D 翻转交互",
-      "help": "开启后点击大盘卡片可在趋势大盘与方格矩阵间无缝翻面查看",
+      "help": "开启后点击大盘卡片可在正面与背面形态间无缝翻面查看",
       "default": true
+    },
+    {
+      "key": "clusterFlipBackMode",
+      "type": "select",
+      "label": "大盘背面形态",
+      "help": "开启 3D 翻转后，点击大盘翻转显示的背面形态",
+      "default": "classic",
+      "options": [
+        {
+          "value": "classic",
+          "label": "SAO 趋势大盘"
+        },
+        {
+          "value": "nodes",
+          "label": "SAO 方格矩阵"
+        },
+        {
+          "value": "worldmap-dotted",
+          "label": "点状全球地图"
+        },
+        {
+          "value": "worldmap-outline",
+          "label": "轮廓全球地图"
+        }
+      ]
     },
     {
       "key": "matrixColorTheme",
