@@ -13,7 +13,7 @@ import {
   formatOfflineDuration,
   formatUptimeDays,
 } from "@/utils/format";
-import { resolveTrafficUsage } from "@/utils/traffic";
+import { resolveMonthlyTrafficCycleDisplay, resolveTrafficUsage } from "@/utils/traffic";
 import { InstancePanel } from "./InstancePanel";
 
 // Intl.DateTimeFormat 构造开销大，复用一个实例，别每次 metrics 更新都重建
@@ -46,6 +46,11 @@ export function InstanceDetails({
 
   const isOnline = metrics.online;
   const uptime = formatUptimeDays(metrics.uptime);
+  const cycleDisplay = resolveMonthlyTrafficCycleDisplay(
+    meta.traffic_reset_day,
+    meta.traffic_limit,
+    meta.month_start,
+  );
   // 按 traffic_limit_type (max/sum/up/down/min) 归并上下行，和卡片、后端保持一致——
   // 对非 "sum" 节点直接把上下行相加是错的。
   const trafficUsage = resolveTrafficUsage(
@@ -157,9 +162,13 @@ export function InstanceDetails({
             value={formatTodayPeakValue(todayStat, trafficQuery.isPending)}
           />
           <div className="instance-info-item is-stack">
-            <span className="instance-info-label">总流量</span>
             <div className="instance-info-traffic">
-              <span className="instance-info-value">{`↑ ${formatBytes(metrics.trafficUp, meta.traffic_base)} · ↓ ${formatBytes(metrics.trafficDown, meta.traffic_base)}`}</span>
+              <div className="instance-info-traffic-head">
+                <span className="instance-info-label">
+                  {cycleDisplay ? "周期流量" : "总流量"}
+                </span>
+                <span className="instance-info-value">{`↑ ${formatBytes(metrics.trafficUp, meta.traffic_base)} · ↓ ${formatBytes(metrics.trafficDown, meta.traffic_base)}`}</span>
+              </div>
               <div
                 className={`instance-progress-track${trafficUsage.unlimited ? " is-unlimited" : ""}`}
                 aria-hidden
@@ -171,11 +180,21 @@ export function InstanceDetails({
                   />
                 )}
               </div>
-              <span className="instance-info-note">
-                {trafficUsage.unlimited
-                  ? `${formatBytes(trafficUsage.used, meta.traffic_base)} / ∞`
-                  : `${formatBytes(trafficUsage.used, meta.traffic_base)} / ${formatBytes(trafficUsage.limit, meta.traffic_base)}`}
-              </span>
+              <div
+                className="instance-info-traffic-foot"
+                title={cycleDisplay?.summary ?? undefined}
+              >
+                <span className="instance-info-note">
+                  {trafficUsage.unlimited
+                    ? `${formatBytes(trafficUsage.used, meta.traffic_base)} / ∞`
+                    : `${formatBytes(trafficUsage.used, meta.traffic_base)} / ${formatBytes(trafficUsage.limit, meta.traffic_base)}`}
+                </span>
+                {cycleDisplay?.inlineLabel && (
+                  <span className="instance-info-note instance-info-cycle-note">
+                    {cycleDisplay.inlineLabel}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
         </div>

@@ -372,6 +372,17 @@ export function convertMonitorNodeToInfo(node: MonitorNode): NodeInfo {
     last_seen_ago: node.last_seen_ago !== undefined ? node.last_seen_ago : undefined,
     traffic_limit: node.traffic_limit ?? 0,
     traffic_limit_type: node.traffic_mode || "",
+    traffic_reset_day:
+      typeof node.traffic_reset_day === "number" &&
+      Number.isFinite(node.traffic_reset_day) &&
+      node.traffic_reset_day >= 1 &&
+      node.traffic_reset_day <= 31
+        ? Math.trunc(node.traffic_reset_day)
+        : undefined,
+    month_start:
+      typeof node.month_start === "string" && node.month_start.trim()
+        ? node.month_start.trim()
+        : undefined,
     traffic_base: normalizeTrafficBase(node.traffic_base),
     ipv4,
     ipv6,

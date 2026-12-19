@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { computeTrafficUsed, resolveTrafficUsage, trafficTypeLabel } from "@/utils/traffic";
+import {
+  computeTrafficUsed,
+  resolveMonthlyTrafficCycleDisplay,
+  resolveTrafficUsage,
+  trafficTypeLabel,
+} from "@/utils/traffic";
 
 describe("computeTrafficUsed", () => {
   it("reduces up/down per type", () => {
@@ -78,5 +83,33 @@ describe("trafficTypeLabel", () => {
   it("falls back to max label for empty/unknown", () => {
     expect(trafficTypeLabel("")).toBe("上下取大");
     expect(trafficTypeLabel(undefined)).toBe("上下取大");
+  });
+});
+
+describe("resolveMonthlyTrafficCycleDisplay", () => {
+  it("returns null when trafficLimit <= 0 or neither resetDay nor monthStart is provided", () => {
+    expect(resolveMonthlyTrafficCycleDisplay(1, 0, "2026-12-01")).toBeNull();
+    expect(resolveMonthlyTrafficCycleDisplay(0, 1024)).toBeNull();
+    expect(resolveMonthlyTrafficCycleDisplay(undefined, 1024)).toBeNull();
+  });
+
+  it("formats static monthly reset day and appends month_start in hover summary", () => {
+    const display = resolveMonthlyTrafficCycleDisplay(1, 1024, "2026-12-01");
+    expect(display).toEqual({
+      resetDay: 1,
+      compactText: "每月1日重置",
+      inlineLabel: "每月1日重置",
+      summary: "按月统计 · 每月1日重置 · 12/01 起累计",
+    });
+  });
+
+  it("falls back to readable start date label when only monthStart is set", () => {
+    const display = resolveMonthlyTrafficCycleDisplay(undefined, 1024, "2026-12-05");
+    expect(display).toEqual({
+      resetDay: null,
+      compactText: null,
+      inlineLabel: "12/05 起累计",
+      summary: "12/05 起累计",
+    });
   });
 });

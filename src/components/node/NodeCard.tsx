@@ -146,6 +146,8 @@ export const NodeCard = memo(function NodeCard({
                 remainingLabel={traffic.remainingLabel}
                 detail={traffic.detail}
                 typeLabel={traffic.typeLabel}
+                cycleCompactText={traffic.cycle?.compactText ?? null}
+                cycleSummary={traffic.cycle?.summary ?? null}
                 segmentColors={trafficSegmentColors}
               />
 
@@ -234,6 +236,8 @@ export const NodeCard = memo(function NodeCard({
             remainingLabel={traffic.remainingLabel}
             detail={traffic.detail}
             typeLabel={traffic.typeLabel}
+            cycleCompactText={traffic.cycle?.compactText ?? null}
+            cycleSummary={traffic.cycle?.summary ?? null}
             segmentColors={trafficSegmentColors}
           />
 
@@ -474,26 +478,39 @@ const NodeTrafficQuota = memo(function NodeTrafficQuota({
   remainingLabel,
   detail,
   typeLabel,
+  cycleCompactText,
+  cycleSummary,
   segmentColors,
 }: {
   litCount: number;
   remainingLabel: string;
   detail: string;
   typeLabel: string;
+  cycleCompactText?: string | null;
+  cycleSummary?: string | null;
   segmentColors?: string[];
 }) {
   const colors = segmentColors ?? TRAFFIC_QUOTA_SEGMENT_COLORS;
+  const quotaTitle = [
+    `流量 · ${typeLabel}`,
+    `剩余 ${remainingLabel}`,
+    cycleSummary,
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <div
       className="card-metric-section traffic-quota"
-      title={`流量阈值 · ${typeLabel}`}
+      title={quotaTitle}
     >
       <div className="traffic-quota-head">
         <span className="traffic-quota-label">
           <Database size={13} strokeWidth={2} />
-          <span>剩余流量</span>
-          <strong className="traffic-quota-remain">{remainingLabel}</strong>
+          <span>流量</span>
+          {cycleCompactText && (
+            <span className="traffic-quota-cycle">{cycleCompactText}</span>
+          )}
         </span>
         <span className="traffic-quota-usage">{detail}</span>
       </div>

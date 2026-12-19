@@ -1,3 +1,13 @@
+export interface TrafficCycleDisplay {
+  resetDay: number | null;
+  /** 卡片行内紧凑提示，如 "每月1日重置"（静态重置日，不做跨时区猜测倒计时） */
+  compactText: string | null;
+  /** 详情页配额同行右侧极简周期文案，如 "每月1日重置" 或 "12/01 起累计" */
+  inlineLabel: string | null;
+  /** 悬停提示文案，如 "按月统计 · 每月1日重置 · 12/01 起累计" */
+  summary: string | null;
+}
+
 // 与后端 computeUsedByType 保持一致，空或未知类型按 max 处理。
 export interface TrafficDisplay {
   fraction: number;
@@ -5,6 +15,62 @@ export interface TrafficDisplay {
   remainingLabel: string;
   detail: string;
   typeLabel: string;
+  cycle?: TrafficCycleDisplay | null;
+}
+
+function formatMonthStartLabel(monthStart: string | null | undefined): string | null {
+  if (!monthStart) return null;
+  const trimmed = monthStart.trim();
+  if (!trimmed) return null;
+  const dateOnly = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if (dateOnly) {
+    const month = dateOnly[2]!.padStart(2, "0");
+    const day = dateOnly[3]!.padStart(2, "0");
+    return `${month}/${day} 起累计`;
+  }
+  return null;
+}
+
+/**
+ * 基于 Monitor 公开接口下发的 `traffic_reset_day`（1–31）与 `month_start` 生成静态重置日文案。
+ * 公开接口不含商家时区与具体重置时刻，因此只展示精确的静态重置日，不做跨时区猜测倒计时；
+ * 不限流量（`trafficLimit <= 0`）时返回 null，避免无意义展示。
+ */
+export function resolveMonthlyTrafficCycleDisplay(
+  resetDay: number | null | undefined,
+  trafficLimit: number | null | undefined,
+  monthStart?: string | null,
+): TrafficCycleDisplay | null {
+  if (!(typeof trafficLimit === "number" && Number.isFinite(trafficLimit) && trafficLimit > 0)) {
+    return null;
+  }
+  const startLabel = formatMonthStartLabel(monthStart);
+  const validDay =
+    typeof resetDay === "number" && Number.isFinite(resetDay)
+      ? Math.trunc(resetDay)
+      : 0;
+
+  if (validDay < 1 || validDay > 31) {
+    if (!startLabel) return null;
+    return {
+      resetDay: null,
+      compactText: null,
+      inlineLabel: startLabel,
+      summary: startLabel,
+    };
+  }
+
+  const label = `每月${validDay}日重置`;
+  const summary = startLabel
+    ? `按月统计 · ${label} · ${startLabel}`
+    : `按月统计 · ${label}`;
+
+  return {
+    resetDay: validDay,
+    compactText: label,
+    inlineLabel: label,
+    summary,
+  };
 }
 
 function nonNegative(value: number): number {

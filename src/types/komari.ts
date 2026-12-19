@@ -63,6 +63,22 @@ export const NodeInfoSchema = z
     last_seen_ago: z.number().nullable().optional(),
     traffic_limit: looseNumber.default(0),
     traffic_limit_type: looseString.default(""),
+    traffic_reset_day: z
+      .union([z.number(), z.string()])
+      .optional()
+      .transform((v) => {
+        if (v === undefined || v === "") return undefined;
+        const parsed = typeof v === "number" ? v : Number.parseInt(v, 10);
+        return Number.isFinite(parsed) && parsed >= 1 && parsed <= 31
+          ? Math.trunc(parsed)
+          : undefined;
+      })
+      .catch(undefined),
+    month_start: z
+      .string()
+      .optional()
+      .transform((v) => (v && v.trim() ? v.trim() : undefined))
+      .catch(undefined),
     traffic_base: z
       .union([z.number(), z.string()])
       .optional()
